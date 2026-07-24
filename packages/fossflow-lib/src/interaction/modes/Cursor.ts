@@ -99,13 +99,9 @@ const mousedown: ModeActionsAction = ({
       })
     );
 
+    // Left click on empty space just deselects — left stays a pure selector
+    // (no context menu, no pan). Panning is right-drag / two-finger / keyboard.
     uiState.actions.setItemControls(null);
-
-    // Show context menu for empty space on left click
-    uiState.actions.setContextMenu({
-      type: 'EMPTY',
-      tile: uiState.mouse.position.tile
-    });
   }
 };
 
@@ -140,16 +136,9 @@ export const Cursor: ModeActions = {
         items: [item],
         isInitialMovement: true
       });
-    } else {
-      // If no item is being dragged and the mouse has moved, switch to PAN mode
-      // Only do this if the drag started on empty space
-      if (uiState.mouse.mousedown) {
-        uiState.actions.setMode({
-          type: 'PAN',
-          showCursor: false
-        });
-      }
     }
+    // Dragging on empty space no longer auto-switches to PAN — left is a pure
+    // selector. Pan with right-drag, a two-finger trackpad drag, or the keyboard.
   },
   mousedown,
   mouseup: ({ uiState, isRendererInteraction }) => {

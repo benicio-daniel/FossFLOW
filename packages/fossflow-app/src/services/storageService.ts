@@ -22,10 +22,13 @@ class ServerStorage implements StorageService {
   private available: boolean | null = null;
 
   constructor(baseUrl: string = '') {
-    // In production (Docker), use relative paths (nginx proxy)
-    // In development, use localhost:3001
-    const isDevelopment = window.location.hostname === 'localhost' && window.location.port === '3000';
-    this.baseUrl = baseUrl || (isDevelopment ? 'http://localhost:3001' : '');
+    // Darktools adaptation: the diagram API is served *same-origin* by the QA
+    // Suite (server.py locally at /api/diagrams, api/diagrams.py on Vercel), so
+    // always use relative paths. Upstream pointed at a separate localhost:3001
+    // Express backend in dev, but that backend isn't vendored here — under the
+    // app's own dev server (:3000) there's no /api, so isAvailable() simply
+    // returns false and the editor falls back to session storage.
+    this.baseUrl = baseUrl;
   }
 
   async isAvailable(): Promise<boolean> {

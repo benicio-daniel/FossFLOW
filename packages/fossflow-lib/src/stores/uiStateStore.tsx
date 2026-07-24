@@ -81,6 +81,15 @@ const initialState = () => {
         setScroll: ({ position, offset }) => {
           set({ scroll: { position, offset: offset ?? get().scroll.offset } });
         },
+        panBy: (delta) => {
+          const { scroll } = get();
+          set({
+            scroll: {
+              position: CoordsUtils.add(scroll.position, delta),
+              offset: scroll.offset
+            }
+          });
+        },
         setItemControls: (itemControls) => {
           set({ itemControls });
         },

@@ -175,11 +175,35 @@ export const useInteractionManager = () => {
     (e: SlimMouseEvent) => {
       if (!rendererRef.current) return;
 
-      // Check pan handlers first
+      // Check pan handlers first. When a pan starts/ends we STILL record the
+      // mouse state (mousedown position on down, cleared on up) before bailing —
+      // otherwise Pan.mousemove, which only scrolls while mouse.mousedown is set,
+      // never fires for right/middle-click pans (they'd return here before
+      // setMouse ever ran, so mousedown stayed null and dragging did nothing).
       if (e.type === 'mousedown' && handlePanMouseDown(e)) {
+        uiState.actions.setMouse(
+          getMouse({
+            interactiveElement: rendererRef.current,
+            zoom: uiState.zoom,
+            scroll: uiState.scroll,
+            lastMouse: uiState.mouse,
+            mouseEvent: e,
+            rendererSize
+          })
+        );
         return;
       }
       if (e.type === 'mouseup' && handlePanMouseUp(e)) {
+        uiState.actions.setMouse(
+          getMouse({
+            interactiveElement: rendererRef.current,
+            zoom: uiState.zoom,
+            scroll: uiState.scroll,
+            lastMouse: uiState.mouse,
+            mouseEvent: e,
+            rendererSize
+          })
+        );
         return;
       }
 
@@ -294,11 +318,20 @@ export const useInteractionManager = () => {
     };
 
     const onScroll = (e: WheelEvent) => {
-      if (e.deltaY > 0) {
-        uiState.actions.decrementZoom();
-      } else {
-        uiState.actions.incrementZoom();
+      e.preventDefault();
+      // Pinch-zoom on a Mac trackpad arrives as a wheel event with ctrlKey set;
+      // Ctrl/Cmd+wheel on a mouse is the same intent → zoom. A plain wheel or a
+      // two-finger trackpad drag → pan the canvas (panBy reads fresh scroll from
+      // the store, so this closure can't go stale).
+      if (e.ctrlKey || e.metaKey) {
+        if (e.deltaY > 0) {
+          uiState.actions.decrementZoom();
+        } else {
+          uiState.actions.incrementZoom();
+        }
+        return;
       }
+      uiState.actions.panBy({ x: -e.deltaX, y: -e.deltaY });
     };
 
     el.addEventListener('mousemove', onMouseEvent);
@@ -308,7 +341,7 @@ export const useInteractionManager = () => {
     el.addEventListener('touchstart', onTouchStart);
     el.addEventListener('touchmove', onTouchMove);
     el.addEventListener('touchend', onTouchEnd);
-    uiState.rendererEl?.addEventListener('wheel', onScroll);
+    uiState.rendererEl?.addEventListener('wheel', onScroll, { passive: false });
 
     return () => {
       el.removeEventListener('mousemove', onMouseEvent);

@@ -25,8 +25,10 @@ root.render(
 // or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
 reportWebVitals();
 
-// Register service worker for PWA functionality
-serviceWorkerRegistration.register({
-  onSuccess: () => console.log('Service worker registered successfully'),
-  onUpdate: () => console.log('Service worker update available')
-});
+// Darktools adaptation: the service worker is intentionally DISABLED here.
+// FossFLOW is vendored into the QA Suite and served under the /fossflow/
+// subpath, where an offline cache-first worker (a) can't find its root-scoped
+// /service-worker.js and (b) serves stale bundles after every rebuild, which
+// fights the "easily iterate" workflow. unregister() also clears any worker a
+// previous visit installed. Re-enable register() below if you want PWA/offline.
+serviceWorkerRegistration.unregister();

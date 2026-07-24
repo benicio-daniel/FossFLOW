@@ -90,11 +90,35 @@ function App() {
     };
   });
 
-  // Check for server storage availability
+  // Check for server storage availability, and on a fresh start (no locally
+  // remembered project) pick up from the server: auto-open the sole diagram, or
+  // pop the diagram picker when there are several.
   useEffect(() => {
-    storageManager.initialize().then(() => {
-      setServerStorageAvailable(storageManager.isServerStorage());
+    storageManager.initialize().then(async () => {
+      const isServer = storageManager.isServerStorage();
+      setServerStorageAvailable(isServer);
+      if (!isServer) return;
+
+      // Defer to the local "last opened" restore if there is one — only take
+      // over the startup when there's genuinely no project loaded.
+      if (localStorage.getItem('fossflow-last-opened')) return;
+
+      try {
+        const list = await storageManager.getStorage().listDiagrams();
+        if (list.length === 1) {
+          const data = await storageManager.getStorage().loadDiagram(list[0].id);
+          handleDiagramManagerLoad(list[0].id, data);
+        } else if (list.length > 1) {
+          setShowDiagramManager(true);
+        }
+        // 0 diagrams → leave the empty editor as-is.
+      } catch (e) {
+        console.error('Failed to load server diagrams on startup:', e);
+      }
     }).catch(console.error);
+    // handleDiagramManagerLoad is defined later in this component; it's stable
+    // enough for a one-time startup load, so we intentionally run this once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Load diagrams from localStorage on component mount

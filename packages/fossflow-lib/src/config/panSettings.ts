@@ -16,12 +16,15 @@ export interface PanSettings {
 }
 
 export const DEFAULT_PAN_SETTINGS: PanSettings = {
-  // Mouse options - start with common defaults
-  middleClickPan: true,
-  rightClickPan: false,
+  // Mouse options — right button is the drag/pan (and this also suppresses the
+  // right-click context menu). Left button stays a pure selector, so every
+  // left-based pan trigger is off. Two-finger trackpad + wheel pan is handled
+  // separately in the wheel handler (useInteractionManager).
+  middleClickPan: false,
+  rightClickPan: true,
   ctrlClickPan: false,
   altClickPan: false,
-  emptyAreaClickPan: true,
+  emptyAreaClickPan: false,
   
   // Keyboard options
   arrowKeysPan: true,
